@@ -4,7 +4,7 @@ import { MEALS } from '../src/data/eastAfricanMeals';
 import { allowed, generatePlan, planIds, planTotal, shoppingList, total } from '../src/utils/budgetEngine';
 import type { Country, UserPreferences } from '../src/types/mealPlan';
 
-const base: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas' };
+const base: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas', appliances: ['gas', 'fridge'] };
 
 assert.equal(new Set(INGREDIENTS.map(i => i.id)).size, INGREDIENTS.length, 'unique ingredient ids');
 assert.equal(new Set(MEALS.map(m => m.id)).size, MEALS.length, 'unique meal ids');

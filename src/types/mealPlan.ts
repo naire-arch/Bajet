@@ -16,6 +16,7 @@ export interface Meal {
   minutes: number; batch: boolean;
   items: [ingredientId: string, qtyPerPerson: number][];
   steps: string[];
+  source?: string; // link the user saved the recipe from
 }
 export interface DayPlan { breakfast: string; lunch: string; supper: string }
 export interface ShoppingItem { ingredient: Ingredient; needed: number; packs: number; unitPrice: number; cost: number }
@@ -23,4 +24,5 @@ export interface UserPreferences {
   country: Country; store: string; budget: number; people: number;
   saveGas: boolean; batchCook: boolean; vegetarian: boolean; avoid: Allergen[];
   lang: 'en' | 'sw'; fuel: 'gas' | 'charcoal' | 'electric';
+  appliances: string[];
 }

@@ -44,7 +44,7 @@ export default function BudgetSetupModal({ prefs, onClose, onSave }: { prefs: Us
             <option value="gas">LPG gas</option><option value="charcoal">Charcoal</option><option value="electric">Electricity</option>
           </select>
         </label>
-        {([['saveGas', 'Save gas (25 minutes or less)'], ['batchCook', 'Cook once, eat twice'], ['vegetarian', 'Vegetarian']] as const).map(([k, label]) => (
+        {([['saveGas', 'Save gas (25 minutes or less)'], ['batchCook', 'Cook once, eat twice (needs a fridge)'], ['vegetarian', 'Vegetarian']] as const).map(([k, label]) => (
           <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={p[k]} onChange={e => set({ [k]: e.target.checked })} />{label}</label>
         ))}
         <fieldset>

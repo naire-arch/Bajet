@@ -3,12 +3,13 @@
 East African meal planner and grocery budget. Works offline as a PWA. No account, no server; data stays on the device.
 
 ## Features
-- 7-day breakfast, lunch and supper plan fitted to a weekly budget, with swaps
-- Dishes from across East Africa, English and Kiswahili
-- Kenya (KES), Uganda (UGX), Tanzania (TZS), Rwanda (RWF)
-- Whole-pack shopping list, editable prices, WhatsApp share
-- "What is in my kitchen?", own dishes, spending log, fuel estimate
-- Food-group check on each dish
+- Home: week grid of breakfast, lunch and supper, day cards, swaps and empty slots
+- Grocery list: budget card, whole packs, editable prices, top-up items, WhatsApp share
+- Cookbooks: favourites, this week, quick meals, budget bowls, own dishes, search and filters
+- Recipe page: your own photo, favourite, add to plan or groceries, share, food-group check
+- Appliances (gas, jiko, electric, pressure cooker, fridge) shape cooking time, leftovers and fuel estimate
+- Save a recipe link with its ingredients (typed by you), kitchen matching, spending log
+- English and Kiswahili for the main labels; KES, UGX, TZS, RWF
 
 ## Run
     npm install

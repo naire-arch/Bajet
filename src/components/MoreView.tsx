@@ -9,12 +9,14 @@ interface Props {
   prefs: UserPreferences; currency: string; budget: number;
   expenses: Expense[]; onExpenses: (e: Expense[]) => void;
   custom: Meal[]; onCustom: (m: Meal[]) => void;
+  mode: 'spending' | 'dish';
 }
 
-export default function MoreView({ prefs, currency, budget, expenses, onExpenses, custom, onCustom }: Props) {
+export default function MoreView({ prefs, currency, budget, expenses, onExpenses, custom, onCustom, mode }: Props) {
   const [item, setItem] = useState('');
   const [spent, setSpent] = useState('');
   const [name, setName] = useState('');
+  const [link, setLink] = useState('');
   const [slot, setSlot] = useState<Slot>('supper');
   const [parts, setParts] = useState<[string, number][]>([]);
   const [food, setFood] = useState(INGREDIENTS[0].id);
@@ -35,14 +37,14 @@ export default function MoreView({ prefs, currency, budget, expenses, onExpenses
   };
   const saveDish = () => {
     if (!name.trim() || !parts.length) return;
-    onCustom([...custom, { id: `custom-${Date.now()}`, name: name.trim(), sw: name.trim(), origin: 'My kitchen', slots: [slot], minutes: 30, batch: false, items: parts, steps: ['Cook your own way.'] }]);
-    setName(''); setParts([]);
+    onCustom([...custom, { id: `custom-${Date.now()}`, name: name.trim(), sw: name.trim(), origin: 'My kitchen', slots: [slot], minutes: 30, batch: false, items: parts, steps: ['Cook your own way.'], source: link.trim() || undefined }]);
+    setName(''); setParts([]); setLink('');
   };
   const unit = (id: string) => ({ g: 'grams', ml: 'ml', pc: 'pieces' })[BY_ID[id].unit];
 
   return (
     <div className="space-y-3 text-sm">
-      <section className="card space-y-2">
+      {mode === 'spending' && <section className="card space-y-2">
         <h2 className="font-bold">What I actually spent</h2>
         <p>Spent {currency} {sum.toLocaleString()} · left {currency} {(budget - sum).toLocaleString()}</p>
         <form className="flex gap-2" onSubmit={addExpense}>
@@ -56,9 +58,11 @@ export default function MoreView({ prefs, currency, budget, expenses, onExpenses
             <span className="flex items-center gap-2">{e.amount.toLocaleString()}<button aria-label="Delete" onClick={() => onExpenses(expenses.filter(x => x.id !== e.id))}><Trash2 size={14} /></button></span>
           </div>
         ))}
-      </section>
-      <section className="card space-y-2">
-        <h2 className="font-bold">Add my own dish</h2>
+      </section>}
+      {mode === 'dish' && <section className="card space-y-2">
+        <h2 className="font-bold">Save a recipe</h2>
+        <p className="text-xs text-stone-500">Paste the post link, then type its name and ingredients. Links are not read automatically.</p>
+        <input className="field" type="url" placeholder="Link (TikTok, Instagram, website)" value={link} onChange={e => setLink(e.target.value)} />
         <input className="field" placeholder="Dish name" value={name} onChange={e => setName(e.target.value)} />
         <select className="field" aria-label="Meal time" value={slot} onChange={e => setSlot(e.target.value as Slot)}>
           <option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="supper">Supper</option>
@@ -72,14 +76,7 @@ export default function MoreView({ prefs, currency, budget, expenses, onExpenses
         </div>
         <p className="text-xs text-stone-500">Amounts are per person. {parts.map(([id, q]) => `${BY_ID[id].name} ${q} ${unit(id)}`).join(', ')}</p>
         <button className="btn" onClick={saveDish} disabled={!name.trim() || !parts.length}>Save dish</button>
-        {custom.map(m => (
-          <div key={m.id} className="flex justify-between border-t pt-1">
-            <span>{m.name}</span>
-            <button aria-label={`Delete ${m.name}`} onClick={() => onCustom(custom.filter(x => x.id !== m.id))}><Trash2 size={14} /></button>
-          </div>
-        ))}
-      </section>
-      <p className="text-xs text-stone-500">Bajet is a planning tool, not medical nutrition therapy. If you have diabetes, kidney disease, are pregnant, or are feeding an infant or sick person, see a registered dietitian. Your data stays on this device.</p>
+      </section>}
     </div>
   );
 }

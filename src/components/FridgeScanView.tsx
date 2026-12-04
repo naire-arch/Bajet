@@ -17,7 +17,6 @@ export default function FridgeScanView({ meals, prefs, overrides, currency, onOp
 
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-bold">What is in my kitchen?</h2>
       <input className="field" placeholder="Search foods (English or Kiswahili)" value={q} onChange={e => setQ(e.target.value)} />
       <div className="flex max-h-56 flex-wrap gap-2 overflow-y-auto">
         {shown.map(i => {

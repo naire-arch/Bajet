@@ -1,94 +1,178 @@
-import { CalendarDays, ChefHat, ListChecks, MoreHorizontal, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, ChefHat, Flame, Home, Link2, List, Plus, Refrigerator, SlidersHorizontal, User, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import Appliances from './components/Appliances';
 import BudgetSetupModal from './components/BudgetSetupModal';
+import { DishArt, mealName, servingsCost } from './components/common';
+import CookbookView from './components/CookbookView';
 import FridgeScanView from './components/FridgeScanView';
-import GroceryListView from './components/GroceryListView';
-import MealPlanView from './components/MealPlanView';
+import HomeView, { today } from './components/HomeView';
+import ListView, { type TopUp } from './components/ListView';
 import MoreView, { type Expense } from './components/MoreView';
-import RecipeSheet from './components/RecipeSheet';
+import RecipeDetail from './components/RecipeDetail';
+import Sheet from './components/Sheet';
 import { COUNTRIES } from './data/eastAfricaPricing';
 import { MEALS } from './data/eastAfricanMeals';
-import type { DayPlan, Meal, UserPreferences } from './types/mealPlan';
-import { fuelCost, generatePlan, planIds, shoppingList, total, type Overrides } from './utils/budgetEngine';
+import type { DayPlan, Meal, Slot, UserPreferences } from './types/mealPlan';
+import { fuelCost, generatePlan, planIds, shoppingList, swapOptions, total, type Overrides } from './utils/budgetEngine';
 import { useStored } from './utils/storage';
 
-const DEFAULTS: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas' };
+const DEFAULTS: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas', appliances: ['gas', 'fridge'] };
 const TABS = [
-  { id: 'plan', en: 'Plan', sw: 'Mpango', icon: CalendarDays },
-  { id: 'shop', en: 'Shop', sw: 'Soko', icon: ListChecks },
-  { id: 'kitchen', en: 'Kitchen', sw: 'Jikoni', icon: ChefHat },
-  { id: 'more', en: 'More', sw: 'Zaidi', icon: MoreHorizontal }
+  { id: 'home', en: 'Home', sw: 'Nyumbani', icon: Home },
+  { id: 'list', en: 'List', sw: 'Soko', icon: List },
+  { id: 'book', en: 'Cookbook', sw: 'Mapishi', icon: BookOpen },
+  { id: 'profile', en: 'Profile', sw: 'Wasifu', icon: User }
 ] as const;
+type Panel = 'budget' | 'appliances' | 'add' | 'dish' | 'kitchen' | 'spending' | null;
+
+/** Appliances decide cooking time and whether leftovers can be kept safely. */
+const adapt = (meals: Meal[], p: UserPreferences) =>
+  p.appliances.includes('pressure') ? meals.map(m => (m.minutes >= 60 ? { ...m, minutes: Math.round(m.minutes / 2) } : m)) : meals;
+const effective = (p: UserPreferences): UserPreferences => ({ ...p, batchCook: p.batchCook && p.appliances.includes('fridge') });
 
 export default function App() {
-  const [prefs, setPrefs] = useStored('prefs', () => DEFAULTS);
+  const [stored, setPrefs] = useStored('prefs', () => DEFAULTS);
+  const saved = useMemo(() => ({ ...DEFAULTS, ...stored }), [stored]);
+  const prefs = useMemo(() => effective(saved), [saved]);
   const [overrides, setOverrides] = useStored<Overrides>('prices', () => ({}));
   const [custom, setCustom] = useStored<Meal[]>('custom', () => []);
   const [plan, setPlan] = useStored<DayPlan[]>('plan', () => generatePlan(MEALS, DEFAULTS));
   const [seed, setSeed] = useStored('seed', () => 1);
   const [checked, setChecked] = useStored<string[]>('checked', () => []);
   const [expenses, setExpenses] = useStored<Expense[]>('expenses', () => []);
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('plan');
-  const [setup, setSetup] = useState(false);
-  const [open, setOpen] = useState<Meal | null>(null);
+  const [favourites, setFavourites] = useStored<string[]>('favourites', () => []);
+  const [photos, setPhotos] = useStored<Record<string, string>>('photos', () => ({}));
+  const [extras, setExtras] = useStored<string[]>('extras', () => []);
+  const [topUps, setTopUps] = useStored<TopUp[]>('topups', () => []);
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('home');
+  const [day, setDay] = useState(today);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [pick, setPick] = useState<{ day: number; slot: Slot } | null>(null);
 
-  const meals = useMemo(() => [...MEALS, ...custom], [custom]);
-  const items = useMemo(() => shoppingList(planIds(plan), meals, prefs, overrides), [plan, meals, prefs, overrides]);
+  const meals = useMemo(() => adapt([...MEALS, ...custom], prefs), [custom, prefs]);
+  const items = useMemo(() => shoppingList([...planIds(plan), ...extras], meals, prefs, overrides), [plan, extras, meals, prefs, overrides]);
   const currency = COUNTRIES[prefs.country].currency;
-  const sum = total(items);
-  const left = prefs.budget - sum;
+  const sum = total(items) + topUps.filter(t => t.currency === currency).reduce((s, t) => s + t.price, 0);
+  const find = (id: string) => meals.find(m => m.id === id);
+  const open = openId ? find(openId) : undefined;
+  const setSlot = (d: number, slot: Slot, id: string) => setPlan(plan.map((x, i) => (i === d ? { ...x, [slot]: id } : x)));
 
   const regenerate = (p: UserPreferences, s: number) => {
+    const e = effective(p);
     setSeed(s);
-    setPlan(generatePlan(meals, p, overrides, s));
+    setPlan(generatePlan(adapt([...MEALS, ...custom], e), e, overrides, s));
     setChecked([]);
   };
 
-  return (
-    <div className="mx-auto min-h-screen max-w-md pb-24">
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-cream/95 px-4 py-3 backdrop-blur">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-extrabold text-leaf">Bajet <span className="text-sm font-medium text-clay">by Waziri</span></h1>
-            <p className="text-xs text-stone-500">{prefs.store} · {prefs.people} {prefs.people === 1 ? 'person' : 'people'}</p>
-          </div>
-          <div className="flex gap-2">
-            <button className="btn-light" onClick={() => setPrefs({ ...prefs, lang: prefs.lang === 'en' ? 'sw' : 'en' })}>{prefs.lang === 'en' ? 'Kiswahili' : 'English'}</button>
-            <button className="btn-light" aria-label="Budget settings" onClick={() => setSetup(true)}><SlidersHorizontal size={16} /></button>
-          </div>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-200">
-          <div className={`h-full ${left < 0 ? 'bg-clay' : 'bg-leaf'}`} style={{ width: `${Math.min(100, prefs.budget ? (sum / prefs.budget) * 100 : 100)}%` }} />
-        </div>
-        <p className="mt-1 flex justify-between text-xs font-medium">
-          <span>Food: {currency} {sum.toLocaleString()} of {prefs.budget.toLocaleString()}</span>
-          <span className={left < 0 ? 'text-clay' : 'text-leaf'}>{left < 0 ? `Over by ${(-left).toLocaleString()}` : `Left ${left.toLocaleString()}`}</span>
-        </p>
-        <p className="text-[11px] text-stone-500">Estimated prices · cooking fuel extra, about {currency} {fuelCost(plan, meals, prefs).toLocaleString()}</p>
-      </header>
+  const removeDish = (id: string) => {
+    setOpenId(null);
+    setCustom(custom.filter(m => m.id !== id));
+    setPlan(plan.map(d => ({ breakfast: d.breakfast === id ? '' : d.breakfast, lunch: d.lunch === id ? '' : d.lunch, supper: d.supper === id ? '' : d.supper })));
+    setExtras(extras.filter(x => x !== id));
+    setFavourites(favourites.filter(x => x !== id));
+  };
 
+  const planned = [...new Set(planIds(plan))].map(find).filter(Boolean) as Meal[];
+  const collections = [
+    { title: 'Favorites', meals: meals.filter(m => favourites.includes(m.id)) },
+    { title: "This week's plan", meals: planned },
+    { title: 'Quick meals', meals: meals.filter(m => m.minutes <= 25) },
+    { title: 'Budget bowls', meals: meals.filter(m => !m.slots.includes('breakfast')).sort((a, b) => servingsCost(a, prefs, overrides) - servingsCost(b, prefs, overrides)).slice(0, 12) },
+    { title: 'My dishes', meals: meals.filter(m => m.id.startsWith('custom-')) }
+  ];
+  const options = pick ? swapOptions(plan, pick.day, pick.slot, meals, prefs, overrides) : [];
+  const row = 'card flex w-full items-center gap-3 text-left text-sm font-bold';
+
+  return (
+    <div className="mx-auto min-h-screen max-w-md pb-28">
       <main className="p-4">
-        {tab === 'plan' && left < 0 && <p className="mb-3 rounded-xl bg-orange-50 p-3 text-sm text-orange-900">This week does not fit your budget. Try "New week", raise the budget, or relax a filter. Please do not skip meals to make it fit.</p>}
-        {tab === 'plan' && <MealPlanView plan={plan} meals={meals} prefs={prefs} overrides={overrides} currency={currency} onPlan={setPlan} onShuffle={() => regenerate(prefs, seed + 1)} onOpen={setOpen} />}
-        {tab === 'shop' && <GroceryListView items={items} prefs={prefs} currency={currency} checked={checked} onChecked={setChecked} overrides={overrides} onOverrides={setOverrides} />}
-        {tab === 'kitchen' && <FridgeScanView meals={meals} prefs={prefs} overrides={overrides} currency={currency} onOpen={setOpen} />}
-        {tab === 'more' && <MoreView prefs={prefs} currency={currency} budget={prefs.budget} expenses={expenses} onExpenses={setExpenses} custom={custom} onCustom={next => {
-          setCustom(next);
-          const ids = new Set([...MEALS, ...next].map(m => m.id));
-          setPlan(plan.map(d => ({ breakfast: ids.has(d.breakfast) ? d.breakfast : '', lunch: ids.has(d.lunch) ? d.lunch : '', supper: ids.has(d.supper) ? d.supper : '' })));
-        }} />}
+        {tab === 'home' && (
+          <>
+            <header className="mb-3 flex items-center justify-between">
+              <h1 className="text-3xl font-extrabold">Ba<span className="text-leaf">jet</span> <span className="text-xs font-medium text-clay">by Waziri</span></h1>
+              <button aria-label="Budget settings" className="rounded-2xl bg-white p-3 shadow-sm" onClick={() => setPanel('budget')}><SlidersHorizontal size={18} /></button>
+            </header>
+            <button className="mb-3 flex w-full justify-between rounded-2xl bg-green-50 px-3 py-2 text-xs font-medium" onClick={() => setTab('list')}>
+              <span>Week: {currency} {sum.toLocaleString()} of {prefs.budget.toLocaleString()}</span>
+              <span className={sum > prefs.budget ? 'text-clay' : 'text-leaf'}>{sum > prefs.budget ? 'Over budget' : 'Within budget'} · estimates</span>
+            </button>
+            {sum > prefs.budget && <p className="mb-3 rounded-xl bg-orange-50 p-3 text-xs text-orange-900">Try a new week, raise the budget or relax a filter. Please do not skip meals to make it fit.</p>}
+            <HomeView plan={plan} meals={meals} prefs={prefs} overrides={overrides} currency={currency} photos={photos} day={day} onDay={setDay}
+              onOpen={m => setOpenId(m.id)} onPick={(d, slot) => setPick({ day: d, slot })} onShuffle={() => regenerate(saved, seed + 1)} />
+          </>
+        )}
+        {tab === 'list' && <ListView items={items} prefs={prefs} currency={currency} checked={checked} onChecked={setChecked} overrides={overrides} onOverrides={setOverrides}
+          topUps={topUps} onTopUps={setTopUps} extraCount={extras.length} onClearExtras={() => setExtras([])} onReview={() => setPanel('budget')} />}
+        {tab === 'book' && <CookbookView collections={collections} all={meals} prefs={prefs} photos={photos} onOpen={m => setOpenId(m.id)} onImport={() => setPanel('dish')} />}
+        {tab === 'profile' && (
+          <div className="space-y-3">
+            <h2 className="text-3xl font-extrabold">Profile</h2>
+            <p className="text-sm text-stone-500">{prefs.store} · {prefs.people} {prefs.people === 1 ? 'person' : 'people'} · fuel about {currency} {fuelCost(plan, meals, prefs).toLocaleString()} a week</p>
+            <button className={row} onClick={() => setPanel('budget')}><SlidersHorizontal className="text-leaf" /> Budget, household and diet</button>
+            <button className={row} onClick={() => setPanel('appliances')}><Flame className="text-leaf" /> My appliances</button>
+            <button className={row} onClick={() => setPanel('kitchen')}><Refrigerator className="text-leaf" /> What is in my kitchen?</button>
+            <button className={row} onClick={() => setPanel('spending')}><Wallet className="text-leaf" /> What I actually spent</button>
+            <button className={row} onClick={() => setPrefs({ ...saved, lang: saved.lang === 'en' ? 'sw' : 'en' })}><ChefHat className="text-leaf" /> {saved.lang === 'en' ? 'Tumia Kiswahili' : 'Use English'}</button>
+            <p className="text-xs text-stone-500">Bajet is a planning tool, not medical nutrition therapy. If you have diabetes or kidney disease, are pregnant, or are feeding an infant or sick person, see a registered dietitian. Your data stays on this device.</p>
+          </div>
+        )}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md border-t border-stone-200 bg-white">
-        {TABS.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={`flex flex-1 flex-col items-center py-2 text-xs ${tab === t.id ? 'text-leaf' : 'text-stone-500'}`}>
-            <t.icon size={20} />{t[prefs.lang]}
-          </button>
-        ))}
-      </nav>
+      <div className="fixed inset-x-0 bottom-3 z-20 mx-auto flex max-w-md items-center gap-3 px-3">
+        <nav className="flex flex-1 rounded-full border border-stone-100 bg-white px-2 shadow-lg">
+          {TABS.map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id} className={`flex flex-1 flex-col items-center py-2 text-[11px] font-medium ${tab === t.id ? 'text-leaf' : 'text-stone-400'}`}>
+              <t.icon size={21} />{t[prefs.lang]}
+            </button>
+          ))}
+        </nav>
+        <button aria-label="Add" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-leaf text-white shadow-lg" onClick={() => setPanel('add')}><Plus size={28} /></button>
+      </div>
 
-      {setup && <BudgetSetupModal prefs={prefs} onClose={() => setSetup(false)} onSave={p => { setPrefs(p); regenerate(p, seed); setSetup(false); }} />}
-      {open && <RecipeSheet meal={open} prefs={prefs} overrides={overrides} currency={currency} onClose={() => setOpen(null)} />}
+      {pick && (
+        <Sheet title="Choose a dish" onClose={() => setPick(null)}>
+          {plan[pick.day][pick.slot] && <button className="btn-light mb-2 w-full" onClick={() => { setSlot(pick.day, pick.slot, ''); setPick(null); }}>Leave this slot empty</button>}
+          {options.length === 0 && <p className="text-sm">No dish fits this budget and your filters.</p>}
+          <ul className="space-y-2">
+            {options.map(o => (
+              <li key={o.meal.id}>
+                <button className="card flex w-full items-center gap-3 !p-2 text-left text-sm" onClick={() => { setSlot(pick.day, pick.slot, o.meal.id); setPick(null); }}>
+                  <DishArt meal={o.meal} photo={photos[o.meal.id]} className="h-14 w-14 shrink-0 rounded-xl" />
+                  <span><b>{mealName(o.meal, prefs)}</b><br /><span className="text-xs text-stone-500">{o.meal.minutes} min · week food {currency} {o.total.toLocaleString()}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+      {open && <RecipeDetail key={open.id} meal={open} prefs={prefs} overrides={overrides} currency={currency} photo={photos[open.id]} favourite={favourites.includes(open.id)}
+        onClose={() => setOpenId(null)} onFavourite={() => setFavourites(favourites.includes(open.id) ? favourites.filter(x => x !== open.id) : [...favourites, open.id])}
+        onPhoto={data => setPhotos({ ...photos, [open.id]: data })} onPlan={(d, s) => setSlot(d, s, open.id)} onGroceries={() => setExtras([...extras, open.id])}
+        onDelete={open.id.startsWith('custom-') ? () => removeDish(open.id) : undefined} />}
+      {panel === 'budget' && <BudgetSetupModal prefs={saved} onClose={() => setPanel(null)} onSave={p => { setPrefs(p); regenerate(p, seed); setPanel(null); }} />}
+      {panel === 'appliances' && <Appliances selected={saved.appliances} onClose={() => setPanel(null)} onSave={appliances => {
+        const fuel = appliances.includes('gas') ? 'gas' : appliances.includes('jiko') ? 'charcoal' : appliances.includes('electric') ? 'electric' : saved.fuel;
+        const p = { ...saved, appliances, fuel } as UserPreferences;
+        setPrefs(p); regenerate(p, seed); setPanel(null);
+      }} />}
+      {panel === 'add' && (
+        <Sheet title="Add" onClose={() => setPanel(null)}>
+          <div className="space-y-2">
+            <button className={row} onClick={() => setPanel('dish')}><Link2 className="text-leaf" /> Save a recipe or my own dish</button>
+            <button className={row} onClick={() => setPanel('kitchen')}><Refrigerator className="text-leaf" /> Cook from what I have</button>
+          </div>
+        </Sheet>
+      )}
+      {panel === 'kitchen' && <Sheet title="My kitchen" onClose={() => setPanel(null)}><FridgeScanView meals={meals} prefs={prefs} overrides={overrides} currency={currency} onOpen={m => { setPanel(null); setOpenId(m.id); }} /></Sheet>}
+      {(panel === 'dish' || panel === 'spending') && (
+        <Sheet title={panel === 'dish' ? 'Add a dish' : 'Spending'} onClose={() => setPanel(null)}>
+          <MoreView mode={panel} prefs={prefs} currency={currency} budget={prefs.budget} expenses={expenses} onExpenses={setExpenses} custom={custom} onCustom={next => {
+            setCustom(next);
+            if (next.length > custom.length) { setPanel(null); setOpenId(next[next.length - 1].id); }
+          }} />
+        </Sheet>
+      )}
     </div>
   );
 }
