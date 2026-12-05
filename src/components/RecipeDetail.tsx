@@ -2,7 +2,7 @@ import { BookOpen, CalendarPlus, Camera, ChevronLeft, ExternalLink, Heart, Share
 import { useState, type ChangeEvent } from 'react';
 import { BY_ID } from '../data/eastAfricaPricing';
 import { icon } from '../data/icons';
-import { SLOTS, type Overrides } from '../utils/budgetEngine';
+import { headcount, portions, SLOTS, type Overrides } from '../utils/budgetEngine';
 import type { Meal, Slot, UserPreferences } from '../types/mealPlan';
 import { amount, DishArt, mealName, PlateCheck, servingsCost } from './common';
 
@@ -36,7 +36,7 @@ export default function RecipeDetail({ meal, prefs, overrides, currency, photo, 
   const [planning, setPlanning] = useState(false);
   const [note, setNote] = useState('');
   const cost = servingsCost(meal, prefs, overrides);
-  const share = `https://wa.me/?text=${encodeURIComponent(`${meal.name}\n${meal.items.map(([id, q]) => `• ${BY_ID[id].name} ${amount(id, q * prefs.people)}`).join('\n')}\n${meal.steps.join('. ')}`)}`;
+  const share = `https://wa.me/?text=${encodeURIComponent(`${meal.name}\n${meal.items.map(([id, q]) => `• ${BY_ID[id].name} ${amount(id, q * portions(prefs))}`).join('\n')}\n${meal.steps.join('. ')}`)}`;
   const round = 'flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md';
   const action = 'flex flex-col items-center gap-1 text-xs font-medium';
 
@@ -64,18 +64,18 @@ export default function RecipeDetail({ meal, prefs, overrides, currency, photo, 
             <div className="flex gap-2">{SLOTS.map(s => <button key={s} className="btn-light flex-1 capitalize" onClick={() => { onPlan(day, s); setPlanning(false); setNote(`Added to ${DAYS[day]} ${s}`); }}>{s}</button>)}</div>
           </div>
         )}
-        <section className="card"><p className="mb-2 text-xs font-bold uppercase text-leaf">On the plate</p><PlateCheck meal={meal} /></section>
+        <section className="card"><p className="mb-2 text-xs text-base font-bold text-leaf">On the plate</p><PlateCheck meal={meal} /></section>
         <section className="card text-sm">
-          <p className="text-xs font-bold uppercase text-leaf">Recipe notes</p>
-          <p className="mt-2">Total time: {meal.minutes} min · serves {prefs.people}</p>
-          <p className="text-stone-500">Cost about {currency} {Math.round(cost / prefs.people).toLocaleString()} / serving · {currency} {Math.round(cost).toLocaleString()} total</p>
+          <p className="text-xs text-base font-bold text-leaf">Recipe notes</p>
+          <p className="mt-2">Total time: {meal.minutes} min · feeds your {headcount(prefs)}</p>
+          <p className="text-stone-500">Cost about {currency} {Math.round(cost / portions(prefs)).toLocaleString()} / adult serving · {currency} {Math.round(cost).toLocaleString()} total</p>
           {meal.source && /^https?:\/\//i.test(meal.source) && <a className="mt-1 flex items-center gap-1 text-leaf" href={meal.source} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Original post</a>}
         </section>
         <section className="card">
           {meal.items.map(([id, q]) => (
             <div key={id} className="flex items-center gap-3 border-b border-stone-100 py-2 last:border-0">
               <span className="text-2xl" aria-hidden>{icon(id, BY_ID[id].aisle)}</span>
-              <span className="text-sm font-bold">{amount(id, q * prefs.people)}</span>
+              <span className="text-sm font-bold">{amount(id, q * portions(prefs))}</span>
               <span className="text-sm text-stone-500">{BY_ID[id][prefs.lang === 'sw' ? 'sw' : 'name']}</span>
             </div>
           ))}

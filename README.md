@@ -3,6 +3,8 @@
 East African meal planner and grocery budget. Works offline as a PWA. No account, no server; data stays on the device.
 
 ## Features
+- Setup questions before the first plan: household with children, budget, shop, appliances, food at home, allergies, dislikes, goal
+- Links to delivery services on the shopping list (orders are not sent automatically)
 - Home: week grid of breakfast, lunch and supper, day cards, swaps and empty slots
 - Grocery list: budget card, whole packs, editable prices, top-up items, WhatsApp share
 - Cookbooks: favourites, this week, quick meals, budget bowls, own dishes, search and filters

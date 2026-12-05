@@ -3,7 +3,7 @@ import { COUNTRIES } from '../data/eastAfricaPricing';
 import type { Allergen, Country, UserPreferences } from '../types/mealPlan';
 import Sheet from './Sheet';
 
-const ALLERGENS: Allergen[] = ['gluten', 'dairy', 'egg', 'fish', 'peanut'];
+const ALLERGENS: Allergen[] = ['gluten', 'dairy', 'egg', 'fish', 'peanut', 'sesame', 'soy'];
 
 export default function BudgetSetupModal({ prefs, onClose, onSave }: { prefs: UserPreferences; onClose: () => void; onSave: (p: UserPreferences) => void }) {
   const [p, setP] = useState(prefs);
@@ -34,7 +34,7 @@ export default function BudgetSetupModal({ prefs, onClose, onSave }: { prefs: Us
         <div className="flex flex-wrap gap-2">
           {c.budgets.map(b => <button key={b} className="btn-light" onClick={() => set({ budget: b })}>{b.toLocaleString()}</button>)}
         </div>
-        <label className="block">People eating
+        <label className="block">Adults and teenagers
           <select className="field" value={p.people} onChange={e => set({ people: Number(e.target.value) })}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map(n => <option key={n}>{n}</option>)}
           </select>

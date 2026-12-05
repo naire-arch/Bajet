@@ -34,7 +34,7 @@ export default function CookbookView({ collections, all, prefs, photos, onOpen, 
           <div className="grid grid-cols-2 gap-3">
             {[...collections, { title: 'All recipes', meals: all }].map(c => (
               <button key={c.title} className="card !p-2 text-left" onClick={() => setOpen(c.title)}>
-                <div className="relative grid h-32 grid-cols-3 grid-rows-2 gap-0.5 overflow-hidden rounded-xl bg-[#eef3e4]">
+                <div className="relative grid h-32 grid-cols-3 grid-rows-2 gap-0.5 overflow-hidden rounded-xl bg-mint">
                   {c.meals.slice(0, 3).map((m, i) => <div key={m.id} className={`min-h-0 ${i === 0 ? 'col-span-2 row-span-2' : ''}`}><DishArt meal={m} photo={photos[m.id]} className="h-full w-full" /></div>)}
                   <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium shadow"><BookOpen size={11} />{c.meals.length}</span>
                 </div>
@@ -47,7 +47,7 @@ export default function CookbookView({ collections, all, prefs, photos, onOpen, 
       ) : (
         <>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {CHIPS.map(c => <button key={c} onClick={() => setChip(c)} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${chip === c ? 'border-[#1f2e1a] bg-[#1f2e1a] text-white' : 'border-stone-200 bg-white'}`}>{c}</button>)}
+            {CHIPS.map(c => <button key={c} onClick={() => setChip(c)} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${chip === c ? 'border-forest bg-forest text-white' : 'border-stone-200 bg-white'}`}>{c}</button>)}
           </div>
           {shown.length === 0 && <p className="text-sm text-stone-500">No recipes here yet.</p>}
           <div className="grid grid-cols-2 gap-3">

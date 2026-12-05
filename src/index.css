@@ -2,10 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-cream text-stone-800 antialiased; }
+body {
+  @apply text-ink antialiased;
+  /* Soft green wash in the top corner. */
+  background: radial-gradient(circle 300px at 100% 90px, #d4e9b6 0, transparent 100%) no-repeat, #fcfdfb;
+  min-height: 100vh;
+}
+:focus-visible { outline: 3px solid #66a315; outline-offset: 2px; }
+
 @layer components {
-  .card { @apply rounded-2xl border border-stone-200 bg-white p-4 shadow-sm; }
-  .btn { @apply rounded-xl bg-leaf px-4 py-2 text-sm font-semibold text-white; }
-  .btn-light { @apply rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium; }
-  .field { @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm; }
+  .card { @apply rounded-2xl border border-stone-100 bg-white p-4; box-shadow: 0 6px 20px rgb(20 23 15 / 0.07); }
+  .btn { @apply rounded-full bg-leaf px-5 py-2 text-sm font-bold text-white; }
+  .btn-light { @apply rounded-full border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium; }
+  .field { @apply w-full rounded-2xl border border-stone-200 bg-white px-4 py-2.5 text-sm; }
+  .chip { @apply rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-sm font-medium shadow-sm; }
+  .chip[aria-pressed='true'] { @apply border-leaf bg-leaf text-white; }
 }

@@ -62,9 +62,9 @@ cowpea|Cowpeas|Kunde kavu|g|500|500 g|80|120|protein
 lentil|Lentils|Kamande|g|500|500 g|100|130|protein
 chickpea|Chickpea flour (shiro)|Unga wa dengu|g|500|500 g|170|220|protein
 pigeonpea|Pigeon peas|Mbaazi|g|500|500 g|100|150|protein
-soya|Soya chunks|Soya|g|200|200 g|55|65|protein
+soya|Soya chunks|Soya|g|200|200 g|55|65|protein|soy
 gnut|Groundnut paste|Siagi ya karanga|g|250|250 g|100|130|protein|peanut
-simsim|Sesame (simsim)|Ufuta|g|200|200 g|80|110|extra`,
+simsim|Sesame (simsim)|Ufuta|g|200|200 g|80|110|extra|sesame`,
 'Meat, Fish, Eggs & Dairy': `
 beef|Beef|Nyama ya ng'ombe|g|500|500 g|325|380|protein|meat
 goat|Goat meat|Nyama ya mbuzi|g|500|500 g|375|450|protein|meat
@@ -94,7 +94,7 @@ export const INGREDIENTS: Ingredient[] = Object.entries(TABLE).flatMap(([aisle, 
   rows.trim().split('\n').map(row => {
     const [id, name, sw, unit, pack, packLabel, market, supermarket, group, flag] = row.split('|');
     const allergens: Allergen[] = [];
-    if (flag === 'gluten' || flag === 'peanut' || flag === 'fish' || flag === 'egg' || flag === 'dairy') allergens.push(flag);
+    if (flag === 'gluten' || flag === 'peanut' || flag === 'fish' || flag === 'egg' || flag === 'dairy' || flag === 'sesame' || flag === 'soy') allergens.push(flag);
     return {
       id, name, sw, aisle: aisle as Aisle, unit: unit as Ingredient['unit'], pack: Number(pack), packLabel,
       market: Number(market), supermarket: Number(supermarket), group: group as FoodGroup, allergens,

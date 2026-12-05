@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 
-const LIST = [
+export const LIST = [
   ['gas', '🔥', 'Gas stove', 'LPG cooking'],
   ['jiko', '🪵', 'Jiko', 'Charcoal cooking'],
   ['electric', '⚡', 'Electric cooker', 'Plate or coil'],

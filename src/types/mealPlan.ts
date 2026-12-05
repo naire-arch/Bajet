@@ -2,7 +2,7 @@ export type Country = 'KE' | 'UG' | 'TZ' | 'RW';
 export type StoreTier = 'market' | 'supermarket';
 export type Aisle = 'Grains & Flours' | 'Roots & Bananas' | 'Vegetables' | 'Fruits' | 'Beans & Nuts' | 'Meat, Fish, Eggs & Dairy' | 'Oil, Spices & Other';
 export type FoodGroup = 'energy' | 'protein' | 'veg' | 'fruit' | 'extra';
-export type Allergen = 'gluten' | 'dairy' | 'egg' | 'fish' | 'peanut';
+export type Allergen = 'gluten' | 'dairy' | 'egg' | 'fish' | 'peanut' | 'sesame' | 'soy';
 export type Slot = 'breakfast' | 'lunch' | 'supper';
 
 export interface Ingredient {
@@ -25,4 +25,7 @@ export interface UserPreferences {
   saveGas: boolean; batchCook: boolean; vegetarian: boolean; avoid: Allergen[];
   lang: 'en' | 'sw'; fuel: 'gas' | 'charcoal' | 'electric';
   appliances: string[];
+  kids5: number; kids12: number; // children aged 2-5 and 6-12
+  pantry: string[]; dislikes: string[];
+  goal: 'save' | 'veg' | 'protein' | 'quick' | 'balanced';
 }

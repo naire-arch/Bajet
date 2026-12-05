@@ -1,6 +1,8 @@
-import { BookOpen, ChefHat, Flame, Home, Link2, List, Plus, Refrigerator, SlidersHorizontal, User, Wallet } from 'lucide-react';
+import { BookOpen, ChefHat, Flame, Home, Languages, Link2, List, Plus, Refrigerator, SlidersHorizontal, User, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import logo from '../public/icon.svg';
 import Appliances from './components/Appliances';
+import Setup from './components/Setup';
 import BudgetSetupModal from './components/BudgetSetupModal';
 import { DishArt, mealName, servingsCost } from './components/common';
 import CookbookView from './components/CookbookView';
@@ -13,17 +15,17 @@ import Sheet from './components/Sheet';
 import { COUNTRIES } from './data/eastAfricaPricing';
 import { MEALS } from './data/eastAfricanMeals';
 import type { DayPlan, Meal, Slot, UserPreferences } from './types/mealPlan';
-import { fuelCost, generatePlan, planIds, shoppingList, swapOptions, total, type Overrides } from './utils/budgetEngine';
+import { fuelCost, generatePlan, headcount, planIds, shoppingList, swapOptions, total, type Overrides } from './utils/budgetEngine';
 import { useStored } from './utils/storage';
 
-const DEFAULTS: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas', appliances: ['gas', 'fridge'] };
+const DEFAULTS: UserPreferences = { country: 'KE', store: 'Naivas', budget: 3000, people: 1, saveGas: false, batchCook: true, vegetarian: false, avoid: [], lang: 'en', fuel: 'gas', appliances: ['gas', 'fridge'], kids5: 0, kids12: 0, pantry: [], dislikes: [], goal: 'balanced' };
 const TABS = [
   { id: 'home', en: 'Home', sw: 'Nyumbani', icon: Home },
   { id: 'list', en: 'List', sw: 'Soko', icon: List },
   { id: 'book', en: 'Cookbook', sw: 'Mapishi', icon: BookOpen },
   { id: 'profile', en: 'Profile', sw: 'Wasifu', icon: User }
 ] as const;
-type Panel = 'budget' | 'appliances' | 'add' | 'dish' | 'kitchen' | 'spending' | null;
+type Panel = 'setup' | 'budget' | 'appliances' | 'add' | 'dish' | 'kitchen' | 'spending' | null;
 
 /** Appliances decide cooking time and whether leftovers can be kept safely. */
 const adapt = (meals: Meal[], p: UserPreferences) =>
@@ -46,6 +48,7 @@ export default function App() {
   const [topUps, setTopUps] = useStored<TopUp[]>('topups', () => []);
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('home');
   const [day, setDay] = useState(today);
+  const [onboarded, setOnboarded] = useStored('onboarded', () => false);
   const [panel, setPanel] = useState<Panel>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [pick, setPick] = useState<{ day: number; slot: Slot } | null>(null);
@@ -89,13 +92,15 @@ export default function App() {
       <main className="p-4">
         {tab === 'home' && (
           <>
-            <header className="mb-3 flex items-center justify-between">
-              <h1 className="text-3xl font-extrabold">Ba<span className="text-leaf">jet</span> <span className="text-xs font-medium text-clay">by Waziri</span></h1>
-              <button aria-label="Budget settings" className="rounded-2xl bg-white p-3 shadow-sm" onClick={() => setPanel('budget')}><SlidersHorizontal size={18} /></button>
+            <header className="mb-4 flex items-center justify-between">
+              <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
+                <img src={logo} alt="" className="h-8 w-8 rounded-xl" />Bajet<span className="text-xs font-medium text-stone-400">by Waziri</span>
+              </h1>
+              <button aria-label="Budget settings" className="rounded-2xl bg-stone-100 p-3" onClick={() => setPanel('budget')}><SlidersHorizontal size={18} /></button>
             </header>
-            <button className="mb-3 flex w-full justify-between rounded-2xl bg-green-50 px-3 py-2 text-xs font-medium" onClick={() => setTab('list')}>
+            <button className="mb-3 flex w-full justify-between rounded-2xl bg-mint px-3 py-2 text-xs font-bold" onClick={() => setTab('list')}>
               <span>Week: {currency} {sum.toLocaleString()} of {prefs.budget.toLocaleString()}</span>
-              <span className={sum > prefs.budget ? 'text-clay' : 'text-leaf'}>{sum > prefs.budget ? 'Over budget' : 'Within budget'} · estimates</span>
+              <span className={sum > prefs.budget ? 'text-clay' : 'text-ink'}>{sum > prefs.budget ? 'Over budget' : 'Within budget'} · estimates</span>
             </button>
             {sum > prefs.budget && <p className="mb-3 rounded-xl bg-orange-50 p-3 text-xs text-orange-900">Try a new week, raise the budget or relax a filter. Please do not skip meals to make it fit.</p>}
             <HomeView plan={plan} meals={meals} prefs={prefs} overrides={overrides} currency={currency} photos={photos} day={day} onDay={setDay}
@@ -108,12 +113,13 @@ export default function App() {
         {tab === 'profile' && (
           <div className="space-y-3">
             <h2 className="text-3xl font-extrabold">Profile</h2>
-            <p className="text-sm text-stone-500">{prefs.store} · {prefs.people} {prefs.people === 1 ? 'person' : 'people'} · fuel about {currency} {fuelCost(plan, meals, prefs).toLocaleString()} a week</p>
+            <p className="text-sm text-stone-500">{prefs.store}, {headcount(prefs)} eating. Fuel about {currency} {fuelCost(plan, meals, prefs).toLocaleString()} a week</p>
+            <button className={row} onClick={() => setPanel('setup')}><ChefHat className="text-leaf" /> Answer the setup questions again</button>
             <button className={row} onClick={() => setPanel('budget')}><SlidersHorizontal className="text-leaf" /> Budget, household and diet</button>
             <button className={row} onClick={() => setPanel('appliances')}><Flame className="text-leaf" /> My appliances</button>
             <button className={row} onClick={() => setPanel('kitchen')}><Refrigerator className="text-leaf" /> What is in my kitchen?</button>
             <button className={row} onClick={() => setPanel('spending')}><Wallet className="text-leaf" /> What I actually spent</button>
-            <button className={row} onClick={() => setPrefs({ ...saved, lang: saved.lang === 'en' ? 'sw' : 'en' })}><ChefHat className="text-leaf" /> {saved.lang === 'en' ? 'Tumia Kiswahili' : 'Use English'}</button>
+            <button className={row} onClick={() => setPrefs({ ...saved, lang: saved.lang === 'en' ? 'sw' : 'en' })}><Languages className="text-leaf" /> {saved.lang === 'en' ? 'Tumia Kiswahili' : 'Use English'}</button>
             <p className="text-xs text-stone-500">Bajet is a planning tool, not medical nutrition therapy. If you have diabetes or kidney disease, are pregnant, or are feeding an infant or sick person, see a registered dietitian. Your data stays on this device.</p>
           </div>
         )}
@@ -130,6 +136,11 @@ export default function App() {
         <button aria-label="Add" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-leaf text-white shadow-lg" onClick={() => setPanel('add')}><Plus size={28} /></button>
       </div>
 
+      {(!onboarded || panel === 'setup') && (
+        <Setup initial={saved} onSkip={() => { setOnboarded(true); setPanel(null); }} onDone={(p, listOnly) => {
+          setPrefs(p); regenerate(p, seed); setOnboarded(true); setPanel(null); setTab(listOnly ? 'list' : 'home');
+        }} />
+      )}
       {pick && (
         <Sheet title="Choose a dish" onClose={() => setPick(null)}>
           {plan[pick.day][pick.slot] && <button className="btn-light mb-2 w-full" onClick={() => { setSlot(pick.day, pick.slot, ''); setPick(null); }}>Leave this slot empty</button>}

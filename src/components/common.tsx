@@ -1,13 +1,13 @@
 import { BY_ID } from '../data/eastAfricaPricing';
 import { icon } from '../data/icons';
-import { packPrice, plateGroups, type Overrides } from '../utils/budgetEngine';
+import { packPrice, plateGroups, portions, type Overrides } from '../utils/budgetEngine';
 import type { Meal, UserPreferences } from '../types/mealPlan';
 
 export const amount = (id: string, q: number) =>
   BY_ID[id].unit === 'pc' ? `${Number(q.toFixed(1))} pc` : `${Math.round(q)} ${BY_ID[id].unit}`;
 
 export const servingsCost = (m: Meal, p: UserPreferences, o: Overrides) =>
-  m.items.reduce((s, [id, q]) => s + ((q * p.people) / BY_ID[id].pack) * packPrice(id, p, o), 0);
+  m.items.reduce((s, [id, q]) => s + ((q * portions(p)) / BY_ID[id].pack) * packPrice(id, p, o), 0);
 
 export const mealName = (m: Meal, p: UserPreferences) => (p.lang === 'sw' ? m.sw : m.name);
 
@@ -20,10 +20,11 @@ export function DishArt({ meal, photo, className = '' }: { meal: Meal; photo?: s
     .sort((a, b) => GROUP_ORDER[a.group] - GROUP_ORDER[b.group]).slice(0, 3);
   const spots = [[50, 36], [34, 64], [67, 63]];
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={meal.name} className={`bg-[#eef3e4] ${className}`}>
-      <circle cx="50" cy="52" r="43" fill="#00000012" />
-      <circle cx="50" cy="50" r="43" fill="#fff" />
-      <circle cx="50" cy="50" r="35" fill="#f6f1e7" />
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label={meal.name} className={className}>
+      <rect x="-60" y="-60" width="220" height="220" fill="#F3F6EC" />
+      <circle cx="52" cy="53" r="39" fill="#00000014" />
+      <circle cx="50" cy="50" r="39" fill="#FFFFFF" />
+      <circle cx="50" cy="50" r="32" fill="#F7F4EC" />
       {main.map((i, n) => (
         <text key={i.id} x={main.length === 1 ? 50 : spots[n][0]} y={main.length === 1 ? 51 : spots[n][1]} fontSize={main.length === 1 ? 40 : 29} textAnchor="middle" dominantBaseline="central">{icon(i.id, i.aisle)}</text>
       ))}

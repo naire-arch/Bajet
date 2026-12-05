@@ -19,6 +19,11 @@ export default function HomeView({ plan, meals, prefs, overrides, currency, phot
   const chosen = SLOTS.map(s => find(plan[day][s])).filter(Boolean) as Meal[];
   const dayCost = chosen.reduce((s, m) => s + servingsCost(m, prefs, overrides), 0);
 
+  const typical = (slot: Slot) => {
+    const costs = meals.filter(m => m.slots.includes(slot)).map(m => servingsCost(m, prefs, overrides)).sort((a, b) => a - b);
+    return Math.round(costs[Math.floor(costs.length / 2)] ?? 0);
+  };
+
   return (
     <div>
       <div className="grid grid-cols-[14px_repeat(7,1fr)] items-center gap-1">
@@ -54,7 +59,7 @@ export default function HomeView({ plan, meals, prefs, overrides, currency, phot
           const m = find(plan[day][slot]);
           if (!m) return (
             <button key={slot} onClick={() => onPick(day, slot)} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-stone-300 p-3 text-sm text-stone-500">
-              <Plus size={18} className="text-leaf" /> Add {SLOT[prefs.lang][slot].toLowerCase()}
+              <Plus size={18} className="text-leaf" /> Add {SLOT[prefs.lang][slot].toLowerCase()} · ~{currency} {typical(slot).toLocaleString()}
             </button>
           );
           const leftover = slot === 'lunch' && day > 0 && prefs.batchCook && m.batch && plan[day - 1].supper === m.id;
@@ -63,7 +68,7 @@ export default function HomeView({ plan, meals, prefs, overrides, currency, phot
               <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpen(m)}>
                 <DishArt meal={m} photo={photos[m.id]} className="h-20 w-20 shrink-0 rounded-xl" />
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-wide text-stone-400">{SLOT[prefs.lang][slot]}{leftover ? ' · prepped last night' : ''}</p>
+                  <p className="text-[10px] tracking-wide text-stone-400">{SLOT[prefs.lang][slot]}{leftover ? ' · prepped last night' : ''}</p>
                   <p className="truncate text-sm font-bold">{mealName(m, prefs)}</p>
                   <p className="mt-1 text-xs text-stone-500">~{currency} {Math.round(servingsCost(m, prefs, overrides)).toLocaleString()} · {m.minutes} min</p>
                 </div>

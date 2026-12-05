@@ -1,9 +1,18 @@
-import { Check, Leaf, Plus, Share2, Trash2 } from 'lucide-react';
+import { Check, ExternalLink, Leaf, Plus, Share2, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { BY_ID } from '../data/eastAfricaPricing';
 import { icon } from '../data/icons';
 import { priceKey, total, type Overrides } from '../utils/budgetEngine';
 import type { Aisle, ShoppingItem, UserPreferences } from '../types/mealPlan';
 import { amount } from './common';
+
+// Links open the service's own site; the list is not sent automatically.
+const DELIVERY = {
+  KE: [['Naivas', 'https://naivas.online'], ['Carrefour', 'https://www.carrefour.ke/mafken/en'], ['Quickmart', 'https://www.quickmart.co.ke'], ['Glovo', 'https://glovoapp.com/ke/en/delivery_glovo/']],
+  UG: [['Vuba Vuba', 'https://www.vubavuba.ug/']],
+  TZ: [['Piki (iPhone)', 'https://apps.apple.com/app/id1494331554']],
+  RW: [['Vuba Vuba', 'https://www.vubavuba.rw/']]
+} as const;
 
 export interface TopUp { id: number; name: string; price: number; done: boolean; currency: string }
 const AISLES: Aisle[] = ['Vegetables', 'Fruits', 'Roots & Bananas', 'Grains & Flours', 'Beans & Nuts', 'Meat, Fish, Eggs & Dairy', 'Oil, Spices & Other'];
@@ -46,7 +55,7 @@ export default function ListView({ items, prefs, currency, checked, onChecked, o
     <div className="space-y-3">
       <div className="flex items-start justify-between">
         <div><h2 className="text-3xl font-extrabold">{prefs.lang === 'sw' ? 'Orodha ya soko' : 'Grocery list'}</h2><p className="text-xs text-stone-500">1 weekly shop</p></div>
-        <button className="flex items-center gap-1 rounded-full bg-green-100 px-3 py-1.5 text-xs font-bold text-green-800" onClick={() => setAdding(!adding)}><Plus size={14} /> Top-up item</button>
+        <button className="flex items-center gap-1 rounded-full bg-mint px-3 py-1.5 text-xs font-bold text-leaf" onClick={() => setAdding(!adding)}><Plus size={14} /> Top-up item</button>
       </div>
       {adding && (
         <form onSubmit={add} className="card flex gap-2">
@@ -55,16 +64,16 @@ export default function ListView({ items, prefs, currency, checked, onChecked, o
           <button className="btn">Add</button>
         </form>
       )}
-      <section className="rounded-3xl bg-[#1f2e1a] p-5 text-white shadow-lg">
-        <p className="text-[11px] uppercase">Budget of {currency} {prefs.budget.toLocaleString()}</p>
-        <p className={`text-4xl font-extrabold ${left < 0 ? 'text-orange-400' : 'text-green-400'}`}>{currency} {sum.toLocaleString()}</p>
-        <div className="my-3 h-2 overflow-hidden rounded-full bg-white/15"><div className={`h-full ${left < 0 ? 'bg-orange-400' : 'bg-green-400'}`} style={{ width: `${Math.min(100, prefs.budget ? (sum / prefs.budget) * 100 : 100)}%` }} /></div>
+      <section className="rounded-3xl bg-forest p-5 text-white shadow-lg">
+        <p className="text-[11px]">Budget of {currency} {prefs.budget.toLocaleString()}</p>
+        <p className={`text-4xl font-extrabold ${left < 0 ? 'text-orange-400' : 'text-lime'}`}>{currency} {sum.toLocaleString()}</p>
+        <div className="my-3 h-2 overflow-hidden rounded-full bg-white/15"><div className={`h-full ${left < 0 ? 'bg-orange-400' : 'bg-lime'}`} style={{ width: `${Math.min(100, prefs.budget ? (sum / prefs.budget) * 100 : 100)}%` }} /></div>
         <div className="flex items-center justify-between text-xs">
           <span>{left < 0 ? `${currency} ${(-left).toLocaleString()} over` : `${currency} ${left.toLocaleString()} under`}</span>
           <button className="rounded-full bg-white px-4 py-1.5 font-bold text-stone-900" onClick={onReview}>Review</button>
         </div>
       </section>
-      <div className="flex gap-3 rounded-2xl bg-green-50 p-3 text-xs">
+      <div className="flex gap-3 rounded-2xl bg-mint p-3 text-xs">
         <Leaf size={18} className="shrink-0 text-leaf" />
         <p>Duplicate ingredients are combined into whole packs. Prices are estimates: tap one and type what you pay.</p>
       </div>
@@ -74,7 +83,7 @@ export default function ListView({ items, prefs, currency, checked, onChecked, o
         if (!rows.length) return null;
         return (
           <section key={aisle} className="card">
-            <div className="flex justify-between text-sm"><h3 className="font-bold uppercase text-leaf">{aisle}</h3><span className="text-stone-400">{rows.length} items</span></div>
+            <div className="flex justify-between text-sm"><h3 className="text-base font-bold text-leaf">{aisle}</h3><span className="text-stone-400">{rows.length} items</span></div>
             {rows.map(i => {
               const id = i.ingredient.id;
               const done = checked.includes(id);
@@ -97,7 +106,7 @@ export default function ListView({ items, prefs, currency, checked, onChecked, o
       })}
       {mine.length > 0 && (
         <section className="card">
-          <h3 className="text-sm font-bold uppercase text-leaf">Top-up</h3>
+          <h3 className="text-sm text-base font-bold text-leaf">Top-up</h3>
           {mine.map(t => (
             <div key={t.id} className="flex items-center gap-3 py-2 text-sm">
               <Tick on={t.done} label={`Bought ${t.name}`} toggle={() => onTopUps(topUps.map(x => (x.id === t.id ? { ...x, done: !x.done } : x)))} />
@@ -107,6 +116,14 @@ export default function ListView({ items, prefs, currency, checked, onChecked, o
           ))}
         </section>
       )}
+      <section className="card">
+        <h3 className="text-base font-bold">Get it delivered</h3>
+        <p className="mb-2 text-xs text-stone-500">Share or copy your list first. Bajet does not place the order or send your list to these services.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {DELIVERY[prefs.country].map(([name, url]) => <a key={name} className="btn-light flex items-center justify-between" href={url} target="_blank" rel="noreferrer">{name}<ExternalLink size={14} /></a>)}
+        </div>
+      </section>
+      {prefs.pantry.length > 0 && <p className="text-xs text-stone-500">Left off because you have them: {prefs.pantry.map(id => BY_ID[id][prefs.lang === 'sw' ? 'sw' : 'name']).join(', ')}. Change this in Profile.</p>}
       <a className="btn flex items-center justify-center gap-2" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Share2 size={16} /> Share to WhatsApp</a>
     </div>
   );

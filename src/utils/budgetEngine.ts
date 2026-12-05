@@ -13,9 +13,14 @@ export function packPrice(id: string, p: UserPreferences, o: Overrides = {}): nu
   return Math.round(base * COUNTRIES[p.country].factor);
 }
 
+/** Adult-portion equivalents. The child factors are planning assumptions for a dietitian to adjust. */
+export const portions = (p: UserPreferences) => p.people + p.kids5 * 0.5 + p.kids12 * 0.75;
+export const headcount = (p: UserPreferences) => p.people + p.kids5 + p.kids12;
+
 export function allowed(meal: Meal, p: UserPreferences): boolean {
   return meal.items.every(([id]) => {
     const i = BY_ID[id];
+    if (p.dislikes.includes(id)) return false;
     if (p.vegetarian && (i.animal === 'meat' || i.animal === 'fish')) return false;
     return !i.allergens.some(a => p.avoid.includes(a));
   });
@@ -26,9 +31,10 @@ export function shoppingList(mealIds: string[], meals: Meal[], p: UserPreference
   for (const mid of mealIds) {
     const meal = meals.find(m => m.id === mid);
     if (!meal) continue;
-    for (const [id, qty] of meal.items) need[id] = (need[id] ?? 0) + qty * p.people;
+    for (const [id, qty] of meal.items) need[id] = (need[id] ?? 0) + qty * portions(p);
   }
-  return Object.entries(need).map(([id, needed]) => {
+  // Foods already at home are assumed to be enough for the week.
+  return Object.entries(need).filter(([id]) => !p.pantry.includes(id)).map(([id, needed]) => {
     const ingredient = BY_ID[id];
     const packs = Math.ceil(needed / ingredient.pack - 1e-9);
     const unitPrice = packPrice(id, p, o);
@@ -86,7 +92,13 @@ export function generatePlan(meals: Meal[], p: UserPreferences, o: Overrides = {
         const gaps = slot === 'breakfast' ? 0 : missingGroups(m);
         const repeat = SLOTS.some(s => s !== slot && plan[day][s] === m.id) ? 6 : 0;
         const batchBonus = p.batchCook && slot === 'supper' && m.batch ? 0.3 : 0;
-        const score = extra / share + (used[m.id] ?? 0) * 1.5 + gaps * 1.5 + repeat - batchBonus + rnd() * 0.8;
+        const has = plateGroups(m);
+        const goal =
+          p.goal === 'veg' ? (has.has('veg') || has.has('fruit') ? 0 : 2) :
+          p.goal === 'protein' ? (has.has('protein') ? 0 : 2) :
+          p.goal === 'quick' ? m.minutes / 30 :
+          p.goal === 'save' ? extra / share : gaps;
+        const score = goal + extra / share + (used[m.id] ?? 0) * 1.5 + gaps * 1.5 + repeat - batchBonus + rnd() * 0.8;
         if (score < bestScore) { bestScore = score; best = m.id; }
       }
       plan[day][slot] = best;
